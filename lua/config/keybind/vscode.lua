@@ -4,9 +4,9 @@ local function vscode_call(command, args)
   return function()
     local vscode = require("vscode")
     if args == nil then
-      vscode.call(command)
+      vscode.action(command)
     else
-      vscode.call(command, args)
+      vscode.action(command, args)
     end
   end
 end
@@ -58,6 +58,10 @@ local mappings = {
   map("<leader>w", "workbench.action.files.save", "Save file"),
   map("<leader>z", "workbench.action.quit", "Quit neovim"),
 
+  -- General: terminal and explorer
+  map("<C-t>", "workbench.action.terminal.toggleTerminal", "Toggle: terminal"),
+  map("<leader>rt", "workbench.action.tasks.runTask", "Run: vscode task"),
+
   -- General: tabs
   map("<leader><tab><tab>", "workbench.action.files.openFile", "NewTab (input filename)"),
   map("[<tab>", "workbench.action.previousEditor", "Previous tab"),
@@ -67,8 +71,7 @@ local mappings = {
 
   -- General: UI
   command_palette_map("<leader>ur", "Redraw, Noh, Diff update"),
-  map("<leader>ud", "workbench.action.problems.focus", "Toggle diagnostic (virtual lines)"),
-  map("<leader>uz", "workbench.action.toggleZenMode", "Toggle zen mode"),
+  map("<leader>ud", "workbench.actions.view.toggleProblems", "Toggle diagnostic (virtual lines)"),
   map("<leader>uZ", "workbench.action.toggleMaximizeEditorGroup", "Toggle zoom mode"),
   map("<leader>uD", "workbench.action.toggleCenteredLayout", "Toggle dim"),
   command_palette_map("<leader>ut", "Toggle indent"),
@@ -83,10 +86,6 @@ local mappings = {
   map("<leader>-", "workbench.action.splitEditorDown", "Horizontal Split"),
   map("<leader>|", "workbench.action.splitEditorRight", "Vertical Split"),
   map("<leader>q", "workbench.action.closeActiveEditor", "Delete window"),
-  map("<C-h>", "workbench.action.focusLeftGroup", "Focus on the left page"),
-  map("<C-j>", "workbench.action.focusBelowGroup", "Focus on the page below"),
-  map("<C-k>", "workbench.action.focusAboveGroup", "Focus on the page above"),
-  map("<C-l>", "workbench.action.focusRightGroup", "Focus on the right page"),
   map("<A-h>", "workbench.action.decreaseViewWidth", "Window resize left"),
   map("<A-j>", "workbench.action.increaseViewHeight", "Window resize down"),
   map("<A-k>", "workbench.action.decreaseViewHeight", "Window resize up"),
@@ -95,6 +94,11 @@ local mappings = {
   map("<leader>J", "workbench.action.moveEditorToBelowGroup", "Window swap down"),
   map("<leader>K", "workbench.action.moveEditorToAboveGroup", "Window swap up"),
   map("<leader>L", "workbench.action.moveEditorToRightGroup", "Window swap right"),
+  map("<C-S-z>", "workbench.action.toggleMaximizeEditorGroup", "Toggle window maximize"),
+  map("<C-S-h>", "workbench.action.moveEditorToLeftGroup", "Window swap left"),
+  map("<C-S-j>", "workbench.action.moveEditorToBelowGroup", "Window swap down"),
+  map("<C-S-k>", "workbench.action.moveEditorToAboveGroup", "Window swap up"),
+  map("<C-S-l>", "workbench.action.moveEditorToRightGroup", "Window swap right"),
 
   -- Language tooling: completion
   map("<Tab>", "acceptSelectedSuggestion", "Confirm complete", "i"),
@@ -185,6 +189,17 @@ local mappings = {
   map("gsr", "editor.action.surroundWithSnippet", "Replace Surrounding"),
   command_palette_map("gsn", "Update `MiniSurround.config.n_lines`"),
 
+  -- Enhancements: claude code (claude-vscode.* needs the Claude Code extension)
+  map("<leader>ac", "claude-vscode.focus", "Toggle Claude"),
+  map("<leader>af", "claude-vscode.focus", "Focus Claude"),
+  command_palette_map("<leader>ar", "Reopen Closed Session (Claude)"),
+  map("<leader>aC", "claude-vscode.newConversation", "Continue Claude"),
+  command_palette_map("<leader>am", "Select Claude model (/model)"),
+  map("<leader>ab", "claude-vscode.insertAtMention", "Add current buffer"),
+  map("<leader>as", "claude-vscode.focus", "Send to Claude", "x"),
+  command_palette_map("<leader>aa", "Accept Change at Cursor (Claude)"),
+  command_palette_map("<leader>ad", "Reject Change at Cursor (Claude)"),
+
   -- Enhancements: replace and TODOs
   map("<leader>ss", "workbench.action.replaceInFiles", "Search and Replace", { "n", "x" }),
   map("s", "editor.action.startFindReplaceAction", "Substitute in operator mode"),
@@ -209,10 +224,10 @@ local mappings = {
   map("<leader>fg", "workbench.action.quickOpen", "Find Git Files"),
   map("<leader>fP", "workbench.action.openRecent", "Projects"),
   map("<leader>fr", "workbench.action.openRecent", "Recent"),
-  map("<leader>sb", "workbench.action.gotoLine", "Buffer Lines"),
+  map("<leader>sb", "workbench.action.gotoSymbol", "Buffer Lines"),
   map("<leader>sB", "workbench.action.findInFiles", "Grep Open Buffers"),
   map("<leader>sg", "workbench.action.findInFiles", "Grep"),
-  map("<leader>sw", "actions.findWithSelection", "Visual selection or word", { "n", "x" }),
+  map("<leader>sw", "workbench.action.findInFiles", "Visual selection or word", { "n", "x" }),
   command_palette_map('<leader>s"', "Registers"),
   map("<leader>s/", "workbench.action.findInFiles", "Search History"),
   command_palette_map("<leader>sa", "Autocmds"),
@@ -244,12 +259,17 @@ local mappings = {
   map("<leader>gg", "workbench.view.scm", "Show: neogit ui"),
   map("<leader>gD", "git.branch", "Diff file against branch"),
   map("<leader>gb", "git.branch", "Git Branches"),
-  command_palette_map("<leader>gl", "Git Log"),
+  map("<leader>gl", "git.viewHistory", "Git Log"),
   command_palette_map("<leader>gL", "Git Log Line"),
   map("<leader>gs", "workbench.view.scm", "Git Status"),
   map("<leader>gS", "git.stash", "Git Stash"),
   map("<leader>gd", "git.openChange", "Git Diff (Hunks)"),
-  command_palette_map("<leader>gf", "Git Log File"),
+  map("<leader>gf", "gitlens.showQuickFileHistory", "Git Log File"),
+  command_palette_map("<leader>ghi", "GitHub: List issues"),
+  command_palette_map("<leader>ghp", "GitHub: List pull requests"),
+  command_palette_map("<leader>ghd", "GitHub: List discussions"),
+  command_palette_map("<leader>ghn", "GitHub: List notifications"),
+  command_palette_map("<leader>ghs", "GitHub: Search"),
   command_palette_map("<leader>ghcc", "Close"),
   command_palette_map("<leader>ghce", "Expand"),
   command_palette_map("<leader>ghco", "Open to"),
@@ -281,6 +301,8 @@ local mappings = {
   map("<leader>hS", "git.stage", "Stage buffer"),
   map("<leader>hR", "git.clean", "Reset buffer"),
   map("<leader>hu", "git.unstageChange", "Undo stage hunk"),
+  map("<leader>hl", "git.diff.stageHunk", "Stage line hunk"),
+  map("<leader>hL", "git.revertChange", "Reset line hunk"),
   map("<leader>hp", "git.openChange", "Preview hunk"),
   map("<leader>hb", "git.blame.toggleEditorDecoration", "Blame line"),
   map("<leader>hB", "git.blame.toggleEditorDecoration", "Blame buffer"),
